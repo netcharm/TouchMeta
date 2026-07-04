@@ -2887,6 +2887,7 @@ namespace TouchMeta
             }
             catch (Exception ex) { Log(ex.Message); }
         }
+        #endregion
 
         #region Add/Remove/Replace/Empty exif properties
         public static MetaInfo ChangeTitle(MetaInfo meta, string title, ChangePropertyMode mode = ChangePropertyMode.None)
@@ -2896,7 +2897,7 @@ namespace TouchMeta
                 if (mode == ChangePropertyMode.Append)
                 {
                     if (meta.Title.EndsWith(title)) { }
-                    else if (title.StartsWith("-")) meta.Title = string.IsNullOrEmpty(meta.Title.Trim()) ? $"{title.TrimStart('-').Trim()}" : $"{meta.Title.TrimEnd()} {title}";
+                    else if (title.StartsWith("-")) meta.Title = string.IsNullOrEmpty(meta.Title?.Trim()) ? $"{title.TrimStart('-').Trim()}" : $"{meta.Title?.TrimEnd()} {title}";
                     else meta.Title = $"{meta.Title}; {title}";
                 }
                 else if (mode == ChangePropertyMode.Remove)
@@ -2913,7 +2914,8 @@ namespace TouchMeta
                     meta.Title = string.Empty;
                 }
             }
-            if (!string.IsNullOrEmpty(meta.Title)) meta.Title = meta.Title.Trim().TrimStart(';').Trim();
+            if (!string.IsNullOrEmpty(meta.Title)) meta.Title = meta.Title?.Trim().TrimStart(';').Trim();
+            if (meta.Title?.Equals(';') ?? false) meta.Title = string.Empty;
             return (meta);
         }
 
@@ -2940,13 +2942,13 @@ namespace TouchMeta
                 if (mode == ChangePropertyMode.Append)
                 {
                     if (meta.Subject.EndsWith(subject)) { }
-                    else if (subject.StartsWith("-")) meta.Subject = string.IsNullOrEmpty(meta.Subject.Trim()) ? $"{subject.TrimStart('-').Trim()}" : $"{meta.Subject.TrimEnd()} {subject}";
+                    else if (subject.StartsWith("-")) meta.Subject = string.IsNullOrEmpty(meta.Subject?.Trim()) ? $"{subject.TrimStart('-').Trim()}" : $"{meta.Subject?.TrimEnd()} {subject}";
                     else meta.Subject = $"{meta.Subject}; {subject}";
                 }
                 else if (mode == ChangePropertyMode.Remove)
                 {
                     if (!string.IsNullOrEmpty(subject))
-                        meta.Subject = string.IsNullOrEmpty(meta.Subject) ? string.Empty : meta.Subject.Replace(subject, string.Empty);
+                        meta.Subject = string.IsNullOrEmpty(meta.Subject) ? string.Empty : meta.Subject?.Replace(subject, string.Empty);
                 }
                 else if (mode == ChangePropertyMode.Replace)
                 {
@@ -2957,7 +2959,8 @@ namespace TouchMeta
                     meta.Subject = string.Empty;
                 }
             }
-            if (!string.IsNullOrEmpty(meta.Subject)) meta.Subject = meta.Subject.Trim().TrimStart(';').Trim();
+            if (!string.IsNullOrEmpty(meta.Subject)) meta.Subject = meta.Subject?.Trim().TrimStart(';').Trim();
+            if (meta.Subject?.Equals(';') ?? false) meta.Subject = string.Empty;
             return (meta);
         }
 
@@ -2998,7 +3001,8 @@ namespace TouchMeta
                 {
                     meta.Keywords = string.Empty;
                 }
-                if (!string.IsNullOrEmpty(meta.Keywords) && !string.IsNullOrEmpty(meta.Keywords.Trim()) && !meta.Keywords.TrimEnd().EndsWith(";")) meta.Keywords += ";";
+                if (!string.IsNullOrEmpty(meta.Keywords) && !string.IsNullOrEmpty(meta.Keywords?.Trim()) && !meta.Keywords.TrimEnd().EndsWith(";")) meta.Keywords += ";";
+                if (meta.Keywords?.Equals(';') ?? false) meta.Keywords = string.Empty;
             }
             return (meta);
         }
@@ -3041,7 +3045,8 @@ namespace TouchMeta
                     meta.Comment = string.Empty;
                 }
             }
-            if (!string.IsNullOrEmpty(meta.Comment)) meta.Comment = meta.Comment.Trim().TrimStart(';').Trim();
+            if (!string.IsNullOrEmpty(meta.Comment)) meta.Comment = meta.Comment?.Trim().TrimStart(';').Trim();
+            if (meta.Comment?.Equals(';') ?? false) meta.Comment = string.Empty;
             return (meta);
         }
 
@@ -3082,7 +3087,8 @@ namespace TouchMeta
                 {
                     meta.Authors = string.Empty;
                 }
-                if (!string.IsNullOrEmpty(meta.Authors) && !string.IsNullOrEmpty(meta.Authors.Trim()) && !meta.Authors.TrimEnd().EndsWith(";")) meta.Authors += ";";
+                if (!string.IsNullOrEmpty(meta.Authors) && !string.IsNullOrEmpty(meta.Authors?.Trim()) && !meta.Authors.TrimEnd().EndsWith(";")) meta.Authors += ";";
+                if (meta.Authors?.Equals(';') ?? false) meta.Authors = string.Empty;
             }
             return (meta);
         }
@@ -3124,7 +3130,8 @@ namespace TouchMeta
                 {
                     meta.Copyrights = string.Empty;
                 }
-                if (!string.IsNullOrEmpty(meta.Copyrights) && !string.IsNullOrEmpty(meta.Copyrights.Trim()) && !meta.Copyrights.TrimEnd().EndsWith(";")) meta.Copyrights += ";";
+                if (!string.IsNullOrEmpty(meta.Copyrights) && !string.IsNullOrEmpty(meta.Copyrights?.Trim()) && !meta.Copyrights.TrimEnd().EndsWith(";")) meta.Copyrights += ";";
+                if (meta.Copyrights?.Equals(';') ?? false) meta.Copyrights = string.Empty;
             }
             return (meta);
         }
@@ -3253,7 +3260,8 @@ namespace TouchMeta
                     meta.Software = string.Empty;
                 }
             }
-            if (!string.IsNullOrEmpty(meta.Software)) meta.Software = meta.Software.Trim().TrimStart(';').Trim();
+            if (!string.IsNullOrEmpty(meta.Software)) meta.Software = meta.Software?.Trim().TrimStart(';').Trim();
+            if (meta.Software?.Equals(';') ?? false) meta.Software = string.Empty;
             return (meta);
         }
 
@@ -3311,13 +3319,13 @@ namespace TouchMeta
                     if (type.HasFlag(ChangePropertyType.Subject))
                         meta = ChangeSubject(meta, using_filename ? $"- {filename}" : meta_new.Subject, mode);
                     if (type.HasFlag(ChangePropertyType.Keywords))
-                        meta = ChangeKeywords(meta, using_filename ? filename.Split(sep) : meta_new.Keywords.Split(sep), mode);
+                        meta = ChangeKeywords(meta, using_filename ? filename.Split(sep) : meta_new.Keywords?.Split(sep), mode);
                     if (type.HasFlag(ChangePropertyType.Comment))
                         meta = ChangeComment(meta, using_filename ? filename : meta_new.Comment, mode);
                     if (type.HasFlag(ChangePropertyType.Authors))
-                        meta = ChangeAuthors(meta, using_filename ? filename.Split(sep) : meta_new.Authors.Split(sep), mode);
+                        meta = ChangeAuthors(meta, using_filename ? filename.Split(sep) : meta_new.Authors?.Split(sep), mode);
                     if (type.HasFlag(ChangePropertyType.Copyrights))
-                        meta = ChangeCopyrights(meta, using_filename ? filename.Split(sep) : meta_new.Copyrights.Split(sep), mode);
+                        meta = ChangeCopyrights(meta, using_filename ? filename.Split(sep) : meta_new.Copyrights?.Split(sep), mode);
                     if (type.HasFlag(ChangePropertyType.Rating))
                         meta = ChangeRating(meta, meta_new.RatingPercent ?? 0, mode);
                     if (type.HasFlag(ChangePropertyType.Ranking))
@@ -3644,6 +3652,7 @@ namespace TouchMeta
         }
         #endregion
 
+        #region Metainfo/XMP Routines for Update Image Metadata
         public static void TouchProfile(string file, Dictionary<string, IImageProfile> profiles, bool force = false)
         {
             if (force && File.Exists(file) && profiles is Dictionary<string, IImageProfile>)
