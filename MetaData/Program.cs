@@ -732,7 +732,7 @@ namespace NetCharm
                                 var exif_old = image.GetExifProfile();
                                 var tags_old = exif_old.Values.Select(v => v.Tag);
                                 var exif_new = profile as ExifProfile;
-                                exif_new.Parts = ExifParts.ExifTags | ExifParts.IfdTags;
+                                exif_new.AllowedIfds = ExifIfds.All;
                                 foreach (IExifValue value in exif_new.Values)
                                 {
                                     if (!tags_old.Contains(value.Tag) && value.GetValue() != null) value.SetValue(value.GetValue());
