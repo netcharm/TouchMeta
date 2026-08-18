@@ -72,6 +72,8 @@ namespace TouchMeta
 
         private string DefaultTitle = null;
         private static readonly string[] LineBreak = new string[] { Environment.NewLine, "\r\n", "\n\r", "\n", "\r" };
+        private static readonly char[] HashSymbol = new char[] { ';', '#' };
+ 
         private readonly List<string> exts_image = new List<string>();
 
         //private static string Symbol_Rating_Star_Empty = "\uE8D9";
@@ -1219,6 +1221,12 @@ namespace TouchMeta
             return (result);
         }
 
+        private static bool IsByteUnicodeString(string text)
+        {
+            var result = !string.IsNullOrEmpty(text) && Regex.IsMatch(text, @"(\d{1,3},\s*?0)+", RegexOptions.IgnoreCase);
+            return (result);
+        }
+
         private static string BytesToString(byte[] bytes, bool ascii = false, bool msb = false, Encoding encoding = null)
         {
             var result = string.Empty;
@@ -1650,7 +1658,7 @@ namespace TouchMeta
                 #endregion
 
                 #region Normalization Keywords
-                var keyword_list = string.IsNullOrEmpty(keywords) ? new List<string>() : keywords.Split(new char[] { ';', '#' }, StringSplitOptions.RemoveEmptyEntries).Select(k => k.Trim()).Where(k => !string.IsNullOrEmpty(k)).Distinct();
+                var keyword_list = string.IsNullOrEmpty(keywords) ? new List<string>() : keywords.Split(HashSymbol, StringSplitOptions.RemoveEmptyEntries).Select(k => k.Trim()).Where(k => !string.IsNullOrEmpty(k)).Distinct();
                 keywords = string.Join("; ", keyword_list);
                 #endregion
 
@@ -2984,7 +2992,7 @@ namespace TouchMeta
         {
             if (meta is MetaInfo && mode != ChangePropertyMode.None)
             {
-                var tags_old = string.IsNullOrEmpty(meta.Keywords) ? new string[] { } :  meta.Keywords.Split(';');
+                var tags_old = string.IsNullOrEmpty(meta.Keywords) ? new string[] { } :  meta.Keywords.Split(HashSymbol);
                 if (mode == ChangePropertyMode.Append)
                 {
                     meta.Keywords = string.Join("; ", tags_old.Select(t => t.Trim()).Union(keywords.Select(t => t.Trim())).Where(t => !string.IsNullOrEmpty(t)).Distinct());
@@ -3070,7 +3078,7 @@ namespace TouchMeta
         {
             if (meta is MetaInfo && mode != ChangePropertyMode.None)
             {
-                var authors_old = string.IsNullOrEmpty(meta.Authors) ? new string[] { } : meta.Authors.Split(';');
+                var authors_old = string.IsNullOrEmpty(meta.Authors) ? new string[] { } : meta.Authors.Split(HashSymbol);
                 if (mode == ChangePropertyMode.Append)
                 {
                     meta.Authors = string.Join("; ", authors_old.Select(t => t.Trim()).Union(authors.Select(t => t.Trim())).Where(t => !string.IsNullOrEmpty(t)).Distinct());
@@ -3113,7 +3121,7 @@ namespace TouchMeta
         {
             if (meta is MetaInfo && mode != ChangePropertyMode.None)
             {
-                var copyrights_old = string.IsNullOrEmpty(meta.Copyrights) ? new string[] { } : meta.Copyrights.Split(';');
+                var copyrights_old = string.IsNullOrEmpty(meta.Copyrights) ? new string[] { } : meta.Copyrights.Split(HashSymbol);
                 if (mode == ChangePropertyMode.Append)
                 {
                     meta.Copyrights = string.Join("; ", copyrights_old.Select(t => t.Trim()).Union(copyrights.Select(t => t.Trim())).Where(t => !string.IsNullOrEmpty(t)).Distinct());
@@ -3352,7 +3360,7 @@ namespace TouchMeta
                 if (encoding == default(Encoding)) encoding = Encoding.UTF8;
                 ///
                 /// below line is need in VS2015 (C# 6.0) must add a gzip header struct & skip two bytes of zlib header, 
-                /// VX2017 (c# 7.0+) work fina willout this line
+                /// VS2017 (c# 7.0+) work fina willout this line
                 ///
 #if DEBUG
                 //if (bytes[0] != GZIP_MAGIC_HEADER[0] && bytes[1] != GZIP_MAGIC_HEADER[1]) bytes = GZIP_MAGIC_HEADER.Concat(bytes.Skip(2)).ToArray();
@@ -3379,16 +3387,25 @@ namespace TouchMeta
                         {
                             var lines = encoding.GetString(ret).Split(new string[]{ Environment.NewLine, "\n\r", "\r\n", "\n", "\r" }, StringSplitOptions.RemoveEmptyEntries);
                             var title = lines[0].Trim();
-                            int.TryParse(lines[1].Trim(), out int len);
-                            var text = string.Join("", lines.Skip(2));
-                            var buff = new byte[text.Length/2];
-                            for (var i = 0; i < text.Length / 2; i++)
+                            if (lines.Length > 2)
                             {
-                                if (char.IsDigit(text[i]))
-                                    buff[i] = Convert.ToByte($"0x{text[2 * i]}{text[2 * i + 1]}", 16);
+                                int.TryParse(lines[1].Trim(), out int len);
+
+                                var text = string.Join("", lines.Skip(2));
+                                var buff = new byte[text.Length/2];
+                                for (var i = 0; i < text.Length / 2; i++)
+                                {
+                                    if (char.IsDigit(text[i]))
+                                        buff[i] = Convert.ToByte($"0x{text[2 * i]}{text[2 * i + 1]}", 16);
+                                }
+                                //result = $"{lines[0]} : {encoding.GetString(buff.Skip(skip).ToArray())}";
+                                result = $"{title}[{len}] : {encoding.GetString(buff)}";
                             }
-                            //result = $"{lines[0]} : {encoding.GetString(buff.Skip(skip).ToArray())}";
-                            result = $"{title}[{len}] : {encoding.GetString(buff)}";
+                            else if (IsByteUnicodeString(title))
+                                result = ByteStringToString(title, UNICODE);
+                            else if (IsByteString(title))
+                                result = ByteStringToString(title);
+                            else result = title;
                         }
                         catch (Exception ex) { Log($"{ex.Message}{Environment.NewLine}{ex.StackTrace}"); }
                     }
@@ -3423,12 +3440,12 @@ namespace TouchMeta
                                 var value = string.Empty;
                                 if (chunk.Id.Equals("zTXt"))
                                 {
-                                    value = GzipBytesToText(raw.Data.Skip(key.Length + 2).SkipWhile(c => c == 0).ToArray());
+                                    value = GzipBytesToText(raw.Data.Skip(key.Length + Math.Min(raw.Data.Length - key.Length, 2)).SkipWhile(c => c == 0).ToArray());
                                     if ((raw.Data.Length > key.Length + 2) && string.IsNullOrEmpty(value)) value = "(Decodeing Error)";
                                 }
                                 else if (chunk.Id.Equals("iTXt"))
                                 {
-                                    var vs = raw.Data.Skip(key.Length + 1).ToArray();
+                                    var vs = raw.Data.Skip(key.Length + Math.Min(raw.Data.Length - key.Length, 1)).ToArray();
                                     var compress_flag = vs[0];
                                     var compress_method = vs[1];
                                     var language_tag = string.Empty;
