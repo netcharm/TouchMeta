@@ -5680,7 +5680,7 @@ namespace TouchMeta
                                 var depth = CalcColorDepth(image);
                                 #endregion
 
-                                var cw = 35;
+                                var cw = 40;
                                 var fmt_info = GetFormatInfo(image);
                                 #region General Metadata
                                 Log($"{"FileSize".PadRight(cw)}= {SmartFileSize(fi.Length)} [{fi.Length:N0} B]");
@@ -5832,7 +5832,7 @@ namespace TouchMeta
                                                 Log($"    {attr.Name.PadRight(cw)}= {attr.Value}");
                                             }
                                             if (child.Name.Equals("dc:title", StringComparison.CurrentCultureIgnoreCase))
-                                                Log($"{"    dc:Title".PadRight(cw)}= {child.InnerText}");
+                                                Log($"    {"dc:Title".PadRight(cw)}= {child.InnerText}");
                                             else if (child.Name.Equals("xmp:creator", StringComparison.CurrentCultureIgnoreCase) ||
                                                      child.Name.Equals("dc:creator", StringComparison.CurrentCultureIgnoreCase) ||
                                                      child.Name.Equals("dc:rights", StringComparison.CurrentCultureIgnoreCase) ||
