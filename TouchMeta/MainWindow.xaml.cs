@@ -4310,9 +4310,11 @@ namespace TouchMeta
                     json = Regex.Replace(json, @"(\n\r|\r\n|\n|\r)", "\\n", RegexOptions.IgnoreCase);
                     if (Regex.IsMatch(json.Trim(), @"^([\{\[]).*?([\}\]])$", RegexOptions.IgnoreCase))
                     {
-                        json = Regex.Replace(json, @"([\{\[,\}\]])(\n\r|\r\n|\n|\r|\\n)", $"$1{Environment.NewLine}", RegexOptions.IgnoreCase);
+                        json = Regex.Replace(json, @"([\{\[,])(\n\r|\r\n|\n|\r|\\n)", $"$1{Environment.NewLine}", RegexOptions.IgnoreCase);
+                        json = Regex.Replace(json, @"(\n\r|\r\n|\n|\r|\\n)([,\}\]])", $"{Environment.NewLine}$2", RegexOptions.IgnoreCase);
                         json = Regex.Replace(json, @"(("")?(True|False)("")?)", "\"$3\"", RegexOptions.IgnoreCase);
-                        var kvs = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(json, new System.Text.Json.JsonSerializerOptions(){ AllowTrailingCommas = true });
+                        json = Regex.Replace(json, @"(""(user)?id"" *?: *?)(("")?(\d+)("")?)(,)?", "$1\"$5\"$7", RegexOptions.IgnoreCase);
+                        var kvs = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(json, new System.Text.Json.JsonSerializerOptions(){ AllowTrailingCommas = true,  });
                         foreach (var kv in kvs)
                         {
                             if (kv.Key.Equals("date", StringComparison.CurrentCultureIgnoreCase))
@@ -4330,7 +4332,13 @@ namespace TouchMeta
                             }
                             else if (kv.Key.Equals("id", StringComparison.CurrentCultureIgnoreCase))
                             {
-                                result.Subject = kv.Value;
+                                result.Subject = $"https://www.pixiv.net/artworks/{kv.Value.Trim(new char[] { ' ', '"'})}";
+                                result.PixivWorkLink = result.Subject;
+                                result.Source = result.Source;
+                            }
+                            else if (kv.Key.Equals("userid", StringComparison.CurrentCultureIgnoreCase))
+                            {
+                                result.PixivUserLink = $"https://www.pixiv.net/users/{kv.Value.Trim(new char[] { ' ', '"' })}";
                             }
                             else if (kv.Key.Equals("title", StringComparison.CurrentCultureIgnoreCase))
                             {
@@ -8850,6 +8858,9 @@ namespace TouchMeta
         public string Comment { get; set; } = null;
         public string Authors { get; set; } = null;
         public string Copyrights { get; set; } = null;
+
+        public string PixivWorkLink { get; set; } = null;
+        public string PixivUserLink { get; set; } = null;
 
         public string Source { get; set; } = null;
 
