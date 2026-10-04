@@ -1102,18 +1102,23 @@ namespace TouchMeta
             try
             {
                 if (cutting && text.Length > wrap_width)
-                    result = $"{string.Join("", text.Where(c => !LineBreak.Contains($"{c}")).Take(64))} ...";
+                    result = $"{string.Join("", text.Where(c => !LineBreak.Contains($"{c}")).Take(wrap_width))} ...";
                 else
                 {
                     var values = text.Split(new string[] { Environment.NewLine, "\n\r", "\r\n", "\r", "\n" }.Concat(WrapSymbol).ToArray(), StringSplitOptions.None).Select(t => t.Replace("\0", string.Empty).Trim());
+                    var width = Math.Max(padding_width, values.Max(CJKLength));
                     var lines = new List<string>(){ values.First() };
                     foreach (var v in values.Skip(1))
                     {
                         if (string.IsNullOrEmpty(v)) lines.Add(v);
                         else if (align == System.Windows.TextAlignment.Right)
-                            lines.Add($"{" ".PadLeft(padding_width + 2, padding)}{v}");
-                        else
+                            lines.Add($"{" ".PadLeft(width + 2, padding)}{v}");
+                        else if (align == System.Windows.TextAlignment.Left)
                             lines.Add($"{" ".PadRight(padding_width + 2, padding)}{v}");
+                        else if (align == System.Windows.TextAlignment.Center)
+                            lines.Add($"{" ".PadRight(padding_width / 2 + 1, padding)}{v}");
+                        else
+                            lines.Add(v);
                     }
                     if (wrap_mode != TextWrapping.NoWrap && CJKLength(text) > wrap_width)
                     {
@@ -1615,12 +1620,12 @@ namespace TouchMeta
                 var keywords = meta is MetaInfo ? meta.Keywords : string.Empty;
                 var comment = meta is MetaInfo ? meta.Comment : string.Empty;
                 var rating = meta is MetaInfo ? meta.RatingPercent : null;
-                if (!string.IsNullOrEmpty(title)) title.Replace("\0", string.Empty).TrimEnd('\0');
-                if (!string.IsNullOrEmpty(subject)) subject.Replace("\0", string.Empty).TrimEnd('\0');
-                if (!string.IsNullOrEmpty(authors)) authors.Replace("\0", string.Empty).TrimEnd('\0');
-                if (!string.IsNullOrEmpty(copyrights)) copyrights.Replace("\0", string.Empty).TrimEnd('\0');
-                if (!string.IsNullOrEmpty(keywords)) keywords.Replace("\0", string.Empty).TrimEnd('\0');
-                if (!string.IsNullOrEmpty(comment)) comment.Replace("\0", string.Empty).TrimEnd('\0');
+                if (!string.IsNullOrEmpty(title)) title.Replace("\0", string.Empty).TrimEnd('\0').TrimStart(';');
+                if (!string.IsNullOrEmpty(subject)) subject.Replace("\0", string.Empty).TrimEnd('\0').TrimStart(';');
+                if (!string.IsNullOrEmpty(authors)) authors.Replace("\0", string.Empty).TrimEnd('\0').TrimStart(';');
+                if (!string.IsNullOrEmpty(copyrights)) copyrights.Replace("\0", string.Empty).TrimEnd('\0').TrimStart(';');
+                if (!string.IsNullOrEmpty(keywords)) keywords.Replace("\0", string.Empty).TrimEnd('\0').TrimStart(';');
+                if (!string.IsNullOrEmpty(comment)) comment.Replace("\0", string.Empty).TrimEnd('\0').TrimStart(';');
 
                 #region Init datetime string
                 var dc = (meta is MetaInfo ? meta.DateCreated ?? meta.DateAcquired ?? meta.DateTaken : null) ?? fi.CreationTime;
@@ -4852,7 +4857,7 @@ namespace TouchMeta
                                             {
                                                 if (exif.GetValue(ImageMagick.ExifTag.XPTitle) == null)
                                                 {
-                                                    if (!string.IsNullOrEmpty(title)) SetAttribute(image, tag, value_old);
+                                                    if (!string.IsNullOrEmpty(title)) SetAttribute(image, tag, title);
                                                 }
                                                 else title = GetAttribute(image, tag);
                                             }
@@ -4860,7 +4865,7 @@ namespace TouchMeta
                                             {
                                                 if (exif.GetValue(ImageMagick.ExifTag.ImageDescription) == null)
                                                 {
-                                                    if (!string.IsNullOrEmpty(title)) SetAttribute(image, tag, value_old);
+                                                    if (!string.IsNullOrEmpty(title)) SetAttribute(image, tag, title);
                                                 }
                                                 else title = GetAttribute(image, tag);
                                             }
@@ -4911,7 +4916,7 @@ namespace TouchMeta
                                 {
                                     try
                                     {
-                                        var value_old = GetAttribute(image, tag);
+                                        var value_old = GetAttribute(image, tag)?.Trim([';', ' ']);
                                         if (force || (!image.AttributeNames.Contains(tag) && !string.IsNullOrEmpty(authors)))
                                         {
                                             SetAttribute(image, tag, authors);
@@ -4924,17 +4929,26 @@ namespace TouchMeta
                                             {
                                                 if (exif.GetValue(ImageMagick.ExifTag.XPAuthor) == null)
                                                 {
-                                                    if (!string.IsNullOrEmpty(authors)) SetAttribute(image, tag, value_old);
+                                                    if (!string.IsNullOrEmpty(authors)) SetAttribute(image, tag, authors);
                                                 }
-                                                else authors = GetAttribute(image, tag);
+                                                else
+                                                {
+                                                    var tag_value = GetAttribute(image, tag).TrimStart(';');
+                                                    if (!string.IsNullOrEmpty(tag_value)) authors = tag_value;
+                                                }
                                             }
                                             else if (tag.Equals("exif:Artist"))
                                             {
-                                                if (exif.GetValue(ImageMagick.ExifTag.Artist) == null)
+                                                var value = exif.GetValue(ImageMagick.ExifTag.Artist);
+                                                if (value == null || string.IsNullOrEmpty(value.Value?.TrimStart([';', ' ']).TrimEnd()))
                                                 {
-                                                    if (!string.IsNullOrEmpty(authors)) SetAttribute(image, tag, value_old);
+                                                    if (!string.IsNullOrEmpty(authors)) SetAttribute(image, tag, authors);
                                                 }
-                                                else authors = GetAttribute(image, tag);
+                                                else
+                                                {
+                                                    var tag_value = GetAttribute(image, tag).TrimStart(';');
+                                                    if (!string.IsNullOrEmpty(tag_value)) authors = tag_value;
+                                                }
                                             }
                                         }
                                     }
@@ -4949,7 +4963,7 @@ namespace TouchMeta
                                 {
                                     try
                                     {
-                                        var value_old = GetAttribute(image, tag);
+                                        var value_old = GetAttribute(image, tag)?.Trim([';', ' ']);
                                         if (force || (!image.AttributeNames.Contains(tag) && !string.IsNullOrEmpty(copyrights)))
                                         {
                                             SetAttribute(image, tag, copyrights);
@@ -4960,11 +4974,16 @@ namespace TouchMeta
                                         {
                                             if (tag.Equals("exif:Copyright"))
                                             {
-                                                if (exif.GetValue(ImageMagick.ExifTag.Copyright) == null)
+                                                var value = exif.GetValue(ImageMagick.ExifTag.Artist);
+                                                if (value == null || string.IsNullOrEmpty(value.Value?.TrimStart([';', ' ']).TrimEnd()))
                                                 {
-                                                    if (!string.IsNullOrEmpty(copyrights)) SetAttribute(image, tag, value_old);
+                                                    if (!string.IsNullOrEmpty(copyrights)) SetAttribute(image, tag, copyrights);
                                                 }
-                                                else copyrights = GetAttribute(image, tag);
+                                                else
+                                                {
+                                                    var tag_value = GetAttribute(image, tag).TrimStart(';');
+                                                    if (!string.IsNullOrEmpty(tag_value)) copyrights = tag_value;
+                                                }
                                             }
                                         }
                                     }
@@ -4992,7 +5011,7 @@ namespace TouchMeta
                                             {
                                                 if (exif.GetValue(ImageMagick.ExifTag.XPComment) == null)
                                                 {
-                                                    if (!string.IsNullOrEmpty(comment)) SetAttribute(image, tag, value_old);
+                                                    if (!string.IsNullOrEmpty(comment)) SetAttribute(image, tag, comment);
                                                 }
                                                 else comment = GetAttribute(image, tag);
                                             }
@@ -5000,7 +5019,7 @@ namespace TouchMeta
                                             {
                                                 if (exif.GetValue(ImageMagick.ExifTag.XPComment) == null)
                                                 {
-                                                    if (!string.IsNullOrEmpty(comment)) SetAttribute(image, tag, value_old);
+                                                    if (!string.IsNullOrEmpty(comment)) SetAttribute(image, tag, comment);
                                                 }
                                                 else comment = GetAttribute(image, tag);
                                             }
@@ -5008,7 +5027,7 @@ namespace TouchMeta
                                             {
                                                 if (exif.GetValue(ImageMagick.ExifTag.UserComment) == null)
                                                 {
-                                                    if (!string.IsNullOrEmpty(comment)) SetAttribute(image, tag, value_old);
+                                                    if (!string.IsNullOrEmpty(comment)) SetAttribute(image, tag, comment);
                                                 }
                                                 else comment = GetAttribute(image, tag);
                                             }
@@ -5036,9 +5055,10 @@ namespace TouchMeta
                                         {
                                             if (tag.Equals("exif:WinXP-Keywords"))
                                             {
-                                                if (exif.GetValue(ImageMagick.ExifTag.XPKeywords) == null)
+                                                var value = exif.GetValue(ImageMagick.ExifTag.XPKeywords);
+                                                if (value == null || string.IsNullOrEmpty(BytesToString(value.Value).TrimStart([';', ' ']).TrimEnd()))
                                                 {
-                                                    if (!string.IsNullOrEmpty(keywords)) SetAttribute(image, tag, value_old);
+                                                    if (!string.IsNullOrEmpty(keywords)) SetAttribute(image, tag, keywords);
                                                 }
                                                 else keywords = GetAttribute(image, tag);
                                             }
@@ -5075,7 +5095,7 @@ namespace TouchMeta
                                             {
                                                 if (exif.GetValue(ImageMagick.ExifTag.RatingPercent) == null)
                                                 {
-                                                    if (!string.IsNullOrEmpty(keywords)) SetAttribute(image, tag, value_old);
+                                                    if (rating >= 0 && rating <= 100) SetAttribute(image, tag, rating);
                                                 }
                                                 else rating = Convert.ToInt32(GetAttribute(image, tag));
                                             }
@@ -5870,7 +5890,7 @@ namespace TouchMeta
                                             else if (child.Name.Equals("tiff:DateTime", StringComparison.CurrentCultureIgnoreCase))
                                                 Log($"    {"tiff:DateTime".PadRight(cw)}= {child.InnerText}");
                                             else
-                                                Log($"    {child.Name.PadRight(cw)}= {Align(child.InnerText, cw)}");
+                                                Log($"    {child.Name.PadRight(cw)}= {Align(child.InnerText, cw + 4)}");
                                         }
                                     }
                                     if (show_xmp) Log($"  {"XML Contents".PadRight(cw)}= {FormatXML(xml, xmp_merge_nodes)}");

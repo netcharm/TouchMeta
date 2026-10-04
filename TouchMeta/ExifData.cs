@@ -401,6 +401,7 @@ namespace CompactExifLib
         public System.Drawing.Imaging.PixelFormat PixelFormat { get; set; } = System.Drawing.Imaging.PixelFormat.Undefined;
         public System.Drawing.SizeF PhysicalDimension { get; set; } = default(System.Drawing.SizeF);
 
+        public string LastErrorContent { get; set; } = string.Empty;
 
         // Load EXIF data from a JPEG or TIFF file.
         // An exception occurs in the following situations:
@@ -3275,18 +3276,22 @@ namespace CompactExifLib
 
         private void InitIfdInteroperability(byte[] IfdRawData, int IfdRawDataIndex)
         {
-            int TagCount = ExifReadUInt16(IfdRawData, IfdRawDataIndex);
-            IfdRawDataIndex += 2;
-            var InteroperabilityIfdTable = new Dictionary<ExifTagId, TagItem>(TagCount);
-            TagTable[(uint)ExifIfd.Interoperability] = InteroperabilityIfdTable;
-            int j = 0;
-            while (j < TagCount)
+            try
             {
-                TagItem TempTagData = CreateTagWithReferenceToIfdRawData(IfdRawData, IfdRawDataIndex);
-                AddIfNotExists(InteroperabilityIfdTable, TempTagData);
-                IfdRawDataIndex += 12;
-                j++;
+                int TagCount = ExifReadUInt16(IfdRawData, IfdRawDataIndex);
+                IfdRawDataIndex += 2;
+                var InteroperabilityIfdTable = new Dictionary<ExifTagId, TagItem>(TagCount);
+                TagTable[(uint)ExifIfd.Interoperability] = InteroperabilityIfdTable;
+                int j = 0;
+                while (j < TagCount)
+                {
+                    TagItem TempTagData = CreateTagWithReferenceToIfdRawData(IfdRawData, IfdRawDataIndex);
+                    AddIfNotExists(InteroperabilityIfdTable, TempTagData);
+                    IfdRawDataIndex += 12;
+                    j++;
+                }
             }
+            catch (Exception ex) { LastErrorContent = ex.ToString(); }
         }
 
 
