@@ -4830,7 +4830,18 @@ namespace TouchMeta
                                             else SetAttribute(image, tag, dm_misc);
 
                                             var value_new = GetAttribute(image, tag);
+                                            DateTime.TryParse(value_new, out dm);
+                                            DateTime.TryParse(value_new, out dc);
+                                            DateTime.TryParse(value_new, out da);
+
                                             Log($"{tag,-32}= {(value_old == null ? "NULL" : value_old)} => {value_new}");
+                                        }
+                                        else
+                                        {
+                                            var value_new = GetAttribute(image, tag);
+                                            DateTime.TryParse(value_new, out dm);
+                                            DateTime.TryParse(value_new, out dc);
+                                            DateTime.TryParse(value_new, out da);
                                         }
                                     }
                                     catch (Exception ex) { Log(ex.Message); }
@@ -5169,11 +5180,36 @@ namespace TouchMeta
                                 image.SetProfile(xmp);
                             }
                             #endregion
+
+                            var meta_new = new MetaInfo()
+                            {
+                                ShowXMP = meta?.ShowXMP ?? false,
+
+                                DateAccesed = da,
+                                DateCreated = dc,
+                                DateModified = dm,
+
+                                DateAcquired = dm,
+                                DateTaken = dm,
+
+                                Title = title,
+                                Subject = subject,
+                                Copyrights = copyrights,
+                                Authors = authors,
+                                Keywords = keywords,
+                                Comment = comment,
+
+                                RatingPercent = rating,
+                                Rating = RatingToRanking(rating),
+
+                                Software = software,
+                            };
+
                             #region Update xmp nodes
                             if (xmp != null)
                             {
                                 var xml = Encoding.UTF8.GetString(xmp.ToByteArray());
-                                xml = TouchXMP(xml, fi, meta);
+                                xml = TouchXMP(xml, fi, meta_new);
 
                                 exif = image.HasProfile("exif") ? image.GetExifProfile() : new ExifProfile();
                                 exif.SetValue(ImageMagick.ExifTag.XMP, Encoding.UTF8.GetBytes(xml));
@@ -5181,7 +5217,7 @@ namespace TouchMeta
 
                                 xmp = new XmpProfile(Encoding.UTF8.GetBytes(xml));
                                 if (xmp is XmpProfile) image.SetProfile(xmp);
-                                if (meta is MetaInfo && meta.ShowXMP) Log($"{"XMP Profiles",-32}= {xml}");
+                                if (meta_new is MetaInfo && meta_new.ShowXMP) Log($"{"XMP Profiles",-32}= {xml}");
                             }
                             #endregion
                             #endregion
@@ -5198,28 +5234,6 @@ namespace TouchMeta
                             #region touch PNG image with CompactExifLib
                             if (is_png || is_tif)
                             {
-                                var meta_new = new MetaInfo()
-                                {
-                                    DateAccesed = da,
-                                    DateCreated = dc,
-                                    DateModified = dm,
-
-                                    DateAcquired = dm,
-                                    DateTaken = dm,
-
-                                    Title = title,
-                                    Subject = subject,
-                                    Copyrights = copyrights,
-                                    Authors = authors,
-                                    Keywords = keywords,
-                                    Comment = comment,
-
-                                    RatingPercent = rating,
-                                    Rating = RatingToRanking(rating),
-
-                                    Software = software,
-                                };
-
                                 TouchMetaAlt(fi.FullName, meta: meta_new);
                             }
                             #endregion
@@ -8938,6 +8952,72 @@ namespace TouchMeta
                         var value = string.Join("", meta["Raw profile type xmp"].Split(new char[]{ '\0' }).Last().ToArray().SkipWhile(c => c != '<'));
                         result.Profiles.Add("xmp", new XmpProfile(Encoding.UTF8.GetBytes(value)));
                     }
+                }
+            }
+            catch (Exception ex) { MainWindow.Log(ex.Message); }
+            return (result);
+        }
+
+        public static MetaInfo Create(MagickImage image)
+        {
+            MetaInfo result = null;
+            try
+            {
+                if (image is MagickImage)
+                {
+                    var meta = image.GetExifProfile()?.Values.ToDictionary(v => v.Tag.ToString(), v => v.GetValue()?.ToString() ?? string.Empty) ?? new Dictionary<string, string>();
+                    result = Create(meta);
+                }
+            }
+            catch (Exception ex) { MainWindow.Log(ex.Message); }
+            return (result);
+        }
+
+        public static MetaInfo Clone(MetaInfo meta)
+        {
+            MetaInfo result = null;
+            try
+            {
+                if (meta is MetaInfo)
+                {
+                    result = new MetaInfo()
+                    {
+                        ShowXMP = meta.ShowXMP,
+                        TouchProfiles = meta.TouchProfiles,
+                        ChangeProperties = meta.ChangeProperties,
+
+                        DateCreated = meta.DateCreated,
+                        DateModified = meta.DateModified,
+                        DateAccesed = meta.DateAccesed,
+
+                        DateAcquired = meta.DateAcquired,
+                        DateTaken = meta.DateTaken,
+
+                        Title = meta.Title,
+                        Subject = meta.Subject,
+                        Keywords = meta.Keywords,
+                        Comment = meta.Comment,
+                        Authors = meta.Authors,
+                        Copyrights = meta.Copyrights,
+
+                        PixivWorkLink = meta.PixivWorkLink,
+                        PixivUserLink = meta.PixivUserLink,
+
+                        Source = meta.Source,
+
+                        RatingPercent = meta.RatingPercent,
+                        Rating = meta.Rating,
+
+                        Software = meta.Software,
+
+                        Make = meta.Make,
+                        Model = meta.Model,
+
+                        ExifVersion = meta.ExifVersion,
+
+                        Attributes = new(meta.Attributes),
+                        Profiles = new(meta.Profiles),
+                    };
                 }
             }
             catch (Exception ex) { MainWindow.Log(ex.Message); }
