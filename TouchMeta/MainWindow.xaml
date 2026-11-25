@@ -265,6 +265,7 @@
                 </ContextMenu>
             </ListBox.ContextMenu>
         </ListBox>
+        <xctk:BusyIndicator Grid.Row="3" x:Name="TaskRunning" Visibility="Collapsed"/>
 
         <TextBlock Grid.Row="4" x:Name="FileTimeInfo" x:Uid="FileTimeInfo" Height="56" Margin="6" 
                    HorizontalAlignment="Stretch" VerticalAlignment="Center"

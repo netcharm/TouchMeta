@@ -25,9 +25,6 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using System.Xml;
 
-using CompactExifLib;
-using ImageMagick;
-
 namespace TouchMeta
 {
 #pragma warning disable IDE0028
@@ -39,6 +36,9 @@ namespace TouchMeta
 #pragma warning disable IDE0150
 #pragma warning disable IDE0300
 #pragma warning disable IDE0305
+    using CompactExifLib;
+    using ImageMagick;
+    //using Xceed.Wpf.Toolkit;
 
     /// <summary>
     /// MainWindow.xaml 的交互逻辑
@@ -544,6 +544,41 @@ namespace TouchMeta
                     });
                 });
             }
+        }
+        
+        private bool TaskRunningIndicator
+        {
+            get { return (TaskRunning.Dispatcher.Invoke(() => TaskRunning.Visibility == Visibility.Visible)); }
+            set { TaskRunning.Dispatcher.Invoke(() => TaskRunning.Visibility = value ? Visibility.Visible : Visibility.Collapsed); }
+        }
+
+        private void SetTaskRunningIndicatorInfo(string caption, string content)
+        {
+            if (string.IsNullOrEmpty(content)) content = "Running ...";
+            var _content_ = new StackPanel() { FlowDirection = FlowDirection.LeftToRight, Orientation = Orientation.Vertical, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch };
+            if (!string.IsNullOrEmpty(caption))
+            {
+                _content_.Children.Add(new TextBlock() { Text = caption, HorizontalAlignment = HorizontalAlignment.Center });
+                _content_.Children.Add(new Separator() { HorizontalAlignment = HorizontalAlignment.Stretch });
+            }
+            _content_.Children.Add(new TextBlock() { Text = content, HorizontalAlignment = HorizontalAlignment.Center });
+
+            TaskRunning.Dispatcher.Invoke(() =>
+            {
+                TaskRunning.BusyContent = _content_;
+            });
+        }
+
+        private async void RunTask(Action action, string caption = null, string content = null)
+        {
+            try
+            {
+                SetTaskRunningIndicatorInfo(caption, content);
+                TaskRunningIndicator = true;
+                await Task.Run(action);
+            }
+            catch (Exception ex) { Log($"{ex.Message}{Environment.NewLine}{ex.StackTrace}"); ShowLog(); }
+            finally { TaskRunningIndicator = false; }
         }
         #endregion
 
@@ -4242,6 +4277,13 @@ namespace TouchMeta
             return (result);
         }
 
+        public async static Task<MetaInfo> GetMetaInfoAsync(string file)
+        {
+            MetaInfo result = new MetaInfo();
+            result = await Task.Run(() => { return (GetMetaInfo(file)); });
+            return (result);
+        }
+
         private static MetaInfo XmlToMeta(XmlDocument xml, MetaInfo meta = null)
         {
             MetaInfo result = meta is MetaInfo ? meta : new MetaInfo();
@@ -7769,7 +7811,11 @@ namespace TouchMeta
                 {
                     #region Get Metadata Infomation From Selected File
                     var file = (FilesList.SelectedItem as ListBoxItem).Content as string;
-                    CurrentMeta = GetMetaInfo(file);
+                    //CurrentMeta = GetMetaInfo(file);
+                    RunTask(() =>
+                    {
+                        CurrentMeta = GetMetaInfo(file);
+                    });
                     #endregion
                 }
             }
