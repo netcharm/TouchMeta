@@ -5253,6 +5253,20 @@ namespace TouchMeta
                                 var xml = Encoding.UTF8.GetString(xmp.ToByteArray());
                                 xml = TouchXMP(xml, fi, meta_new);
 
+                                try
+                                {
+                                    var xml_doc = new XmlDocument();
+                                    xml_doc.LoadXml(xml);
+                                }
+                                catch (Exception ex)
+                                {
+                                    if (image.AttributeNames.Contains("exif:ExtensibleMetadataPlatform"))
+                                    {
+                                        xml = GetAttribute(image, "exif:ExtensibleMetadataPlatform");
+                                    }
+                                    else throw (ex);
+                                }
+
                                 exif = image.HasProfile("exif") ? image.GetExifProfile() : new ExifProfile();
                                 exif.SetValue(ImageMagick.ExifTag.XMP, Encoding.UTF8.GetBytes(xml));
                                 if (exif is ExifProfile) image.SetProfile(exif);
@@ -5898,7 +5912,16 @@ namespace TouchMeta
                                     var xml = Encoding.UTF8.GetString(xmp.ToByteArray());
 
                                     var xml_doc = new XmlDocument();
-                                    xml_doc.LoadXml(xml);
+                                    try { xml_doc.LoadXml(xml); }
+                                    catch (Exception ex)
+                                    {
+                                        if (image.AttributeNames.Contains("exif:ExtensibleMetadataPlatform"))
+                                        {
+                                            xml = GetAttribute(image, "exif:ExtensibleMetadataPlatform");
+                                            xml_doc.LoadXml(xml);
+                                        }
+                                        else throw (ex);
+                                    }
                                     foreach (XmlNode node in xml_doc.GetElementsByTagName("rdf:Description"))
                                     {
                                         foreach (XmlAttribute attr in node.Attributes)
